@@ -41,6 +41,13 @@ class Piece
   end
 
   def check?(dest_r_i, dest_f_i, board)
+    destination = board.grid[dest_r_i][dest_f_i]
+
+    if destination.name == 'K' && destination.color != @color && !check_mate?(dest_r_i, dest_f_i, board)
+      return true
+    else
+      return false
+    end
   end
 
   def check_mate?(dest_r_i, dest_f_i, board)
