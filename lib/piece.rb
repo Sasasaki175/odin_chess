@@ -27,6 +27,24 @@ class Piece
     @file = dest_f_i
     @has_moved = true
   end
+
+  def does_capture?(dest_r_i, dest_f_i, board)
+    destination = board.grid[dest_r_i][dest_f_i]
+
+    if destination.nil?
+      return false
+    elsif destination.color != @color
+      return true
+    else
+      return false
+    end
+  end
+
+  def check?(dest_r_i, dest_f_i, board)
+  end
+
+  def check_mate?(dest_r_i, dest_f_i, board)
+  end
 end
 
 class Pawn < Piece
@@ -52,16 +70,12 @@ class Rook < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
     result = false
     valid_input = true
-    does_capture = false
 
     if @rank == dest_r_i
       up_down(@file, dest_f_i) do |i|
         if i == @file
         elsif i == dest_f_i && valid_input
-          if board.grid[@rank][i].nil?
-            result = true
-          elsif board.grid[@rank][i].color != @color
-            does_capture = true
+          if board.grid[@rank][i].nil? || board.grid[@rank][i].color != @color
             result = true
           else
             valid_input = false
@@ -74,11 +88,8 @@ class Rook < Piece
       up_down(@rank, dest_r_i) do |i|
         if i == @rank
         elsif i == dest_r_i && valid_input
-          if board.grid[i][@file].nil?
+          if board.grid[i][@file].nil? || board.grid[i][@file].color != @color
             result = true
-          elsif board.grid[i][@file].color != @color
-            result = true
-            does_capture = true
           else
             valid_input = false
           end
