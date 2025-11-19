@@ -50,10 +50,10 @@ class Chess
       start_r_i, start_f_i, dest_r_i, dest_f_i, promotion = get_coordinates_from_notation(notation)
       # Gets the piece from the board
       move_piece = @board.grid[start_r_i][start_f_i]
-      # Checks if the Piece is a pawn and the notation starts with a-h
       capture = notation.include?('x')
       check = notation.include?('+')
       check_mate = notation.include?('#')
+      # Checks if the Piece is a pawn and the notation starts with a-h
       is_pawn = (move_piece.name == 'P' && ('a'..'h').include?(notation[0]))
 
       # Checks the color of the piece matches the turn player.
