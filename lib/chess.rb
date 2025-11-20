@@ -1,7 +1,7 @@
 class Chess
   def initialize
     @board = Board.new
-    @turn_player = 'White'
+    @turn_player = 'white'
     @winner = nil
     @valid_input = true
   end
@@ -35,10 +35,10 @@ class Chess
 
       break unless @winner.nil?
 
-      if @turn_player == 'White'
+      if @turn_player == 'white'
         @turn_player = 'black'
       else
-        @turn_player = 'White'
+        @turn_player = 'white'
       end
     end
   end
@@ -61,11 +61,11 @@ class Chess
       if move_piece.color == @turn_player &&
          (move_piece.name == notation[0] || is_pawn) &&
          [start_r_i, start_f_i] != [dest_r_i, dest_f_i]
-        @valid_input = move_piece.can_move_to?(dest_r_i, dest_f_i, @board.grid)
+        @valid_input = move_piece.can_move_to?(dest_r_i, dest_f_i, @board)
         
         if @valid_input == true
-          move_piece.move(dest_r_i, dest_f_i, @board.grid)
-          move_piece.promote(promotion, dest_r_i, dest_f_i, @board.grid) if !promotion.nil? && is_pawn
+          move_piece.move(dest_r_i, dest_f_i, @board)
+          move_piece.promote(promotion, dest_r_i, dest_f_i, @board) if !promotion.nil? && is_pawn
         end
       else
         @valid_input = false

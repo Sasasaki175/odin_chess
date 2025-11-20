@@ -1,2 +1,1 @@
-make notations with x but doesn't capture a piece invalid
-make notations with +(check) or #(checkmate) not doing the things invalid
+Add function to the methods "move", "en_passant", "does_capture?" to consider en_passant

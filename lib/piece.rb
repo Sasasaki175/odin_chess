@@ -1,5 +1,5 @@
 class Piece
-  attr_accessor :color, :name, :has_moved, :rank, :file, :can_en_passant
+  attr_accessor :color, :name, :has_moved, :rank, :file, :en_passant_eligible, :perform_en_passant
 
   def initialize(color, rank, file, name, has_moved = false)
     @color = color
@@ -7,7 +7,8 @@ class Piece
     @has_moved = has_moved
     @rank = rank
     @file = file
-    @can_en_passant = false
+    @en_passant_eligible = false
+    @perform_en_passant = false
   end
 
   def can_move_to?(dest_r_i, dest_f_i, board)
@@ -22,22 +23,31 @@ class Piece
   end
   
   def move(dest_r_i, dest_f_i, board)
-    board.grid.flatten.compact.each do |piece|
-      piece.can_en_passant = false
+    if can_move_to?(dest_r_i, dest_f_i, board)
+      board.grid.flatten.compact.each do |piece|
+        piece.en_passant_eligible = false
+      end
+
+      if board.grid[@rank][@file].name == 'P' && @has_moved == false && (dest_r_i - @rank).abs == 2
+        @en_passant_eligible = true
+      end
+
+      if @perform_en_passant
+        if @color == 'white'
+          board.grid[dest_r_i + 1][dest_f_i] = nil
+        elsif @color == 'black'
+          board.grid[dest_r_i - 1][dest_f_i] = nil
+        end
+      end
+
+      board.grid[dest_r_i][dest_f_i] = board.grid[@rank][@file]
+      board.grid[@rank][@file] = nil
+      @rank = dest_r_i
+      @file = dest_f_i
+      @has_moved = true
+    else
+      puts "Can't move there."
     end
-
-    if board.grid[@rank][@file].name == 'P' && @has_moved == false && (dest_r_i - @rank).abs == 2
-      @can_en_passant = true
-    end
-
-    board.grid[dest_r_i][dest_f_i] = board.grid[@rank][@file]
-    board.grid[@rank][@file] = nil
-    @rank = dest_r_i
-    @file = dest_f_i
-    @has_moved = true
-  end
-
-  def en_passant
   end
 
   def does_capture?(dest_r_i, dest_f_i, board)
@@ -70,15 +80,18 @@ class Pawn < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
     result = false
     destination = board.grid[dest_r_i][dest_f_i]
+    @perform_en_passant = false
+    adjacent_piece_en_passant_eligible = false
     
     if destination.nil?
       moves_one_rank = (@rank - dest_r_i == 1 && @color == 'white') || (dest_r_i - @rank == 1 && @color == 'black')
       moves_two_ranks = ((@rank - dest_r_i == 2 && @color == 'white' && board.grid[dest_r_i + 1][dest_f_i].nil?) || (dest_r_i - @rank == 2 && @color == 'black' && board.grid[dest_r_i - 1][dest_f_i].nil?)) && !@has_moved
-      adjacent_piece_en_passant_eligible = (@color == 'white' && board.grid[dest_r_i + 1][dest_f_i].can_en_passant) || (@color == 'black' && board.grid[dest_r_i - 1][dest_f_i].can_en_passant)
+      adjacent_piece_en_passant_eligible = (@color == 'white' && !board.grid[dest_r_i + 1][dest_f_i].nil? && board.grid[dest_r_i + 1][dest_f_i].en_passant_eligible) || (@color == 'black' && !board.grid[dest_r_i - 1][dest_f_i].nil? && board.grid[dest_r_i - 1][dest_f_i].en_passant_eligible)
 
       if (moves_one_rank || moves_two_ranks) && @file == dest_f_i
         result = true
       elsif moves_one_rank && (@file - dest_f_i).abs == 1 && adjacent_piece_en_passant_eligible
+        @perform_en_passant = true
         result = true
       else
         result = false
