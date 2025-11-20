@@ -178,6 +178,5 @@ end
 
 class King < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
-
   end
 end

@@ -33,6 +33,7 @@ class Chess
         puts 'Invalid input'
       end
 
+      @board.show
       break unless @winner.nil?
 
       if @turn_player == 'white'
@@ -50,6 +51,12 @@ class Chess
       start_r_i, start_f_i, dest_r_i, dest_f_i, promotion = get_coordinates_from_notation(notation)
       # Gets the piece from the board
       move_piece = @board.grid[start_r_i][start_f_i]
+
+      if move_piece.nil?
+        @valid_input = false
+        return
+      end
+
       capture = notation.include?('x')
       check = notation.include?('+')
       check_mate = notation.include?('#')
