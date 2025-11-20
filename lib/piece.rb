@@ -82,12 +82,11 @@ class Pawn < Piece
     destination = board.grid[dest_r_i][dest_f_i]
     @perform_en_passant = false
     adjacent_piece_en_passant_eligible = false
+    moves_one_rank = (@rank - dest_r_i == 1 && @color == 'white') || (dest_r_i - @rank == 1 && @color == 'black')
+    moves_two_ranks = ((@rank - dest_r_i == 2 && @color == 'white' && board.grid[dest_r_i + 1][dest_f_i].nil?) || (dest_r_i - @rank == 2 && @color == 'black' && board.grid[dest_r_i - 1][dest_f_i].nil?)) && !@has_moved
+    adjacent_piece_en_passant_eligible = (@color == 'white' && !board.grid[dest_r_i + 1][dest_f_i].nil? && board.grid[dest_r_i + 1][dest_f_i].en_passant_eligible) || (@color == 'black' && !board.grid[dest_r_i - 1][dest_f_i].nil? && board.grid[dest_r_i - 1][dest_f_i].en_passant_eligible)
     
     if destination.nil?
-      moves_one_rank = (@rank - dest_r_i == 1 && @color == 'white') || (dest_r_i - @rank == 1 && @color == 'black')
-      moves_two_ranks = ((@rank - dest_r_i == 2 && @color == 'white' && board.grid[dest_r_i + 1][dest_f_i].nil?) || (dest_r_i - @rank == 2 && @color == 'black' && board.grid[dest_r_i - 1][dest_f_i].nil?)) && !@has_moved
-      adjacent_piece_en_passant_eligible = (@color == 'white' && !board.grid[dest_r_i + 1][dest_f_i].nil? && board.grid[dest_r_i + 1][dest_f_i].en_passant_eligible) || (@color == 'black' && !board.grid[dest_r_i - 1][dest_f_i].nil? && board.grid[dest_r_i - 1][dest_f_i].en_passant_eligible)
-
       if (moves_one_rank || moves_two_ranks) && @file == dest_f_i
         result = true
       elsif moves_one_rank && (@file - dest_f_i).abs == 1 && adjacent_piece_en_passant_eligible
@@ -99,7 +98,7 @@ class Pawn < Piece
     elsif destination.color != @color && moves_one_rank && (@file - dest_f_i).abs == 1
       result = true
     else
-      result false
+      result = false
     end
 
     return result
