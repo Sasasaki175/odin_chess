@@ -57,9 +57,9 @@ class Chess
         return
       end
 
-      capture = notation.include?('x')
-      check = notation.include?('+')
-      check_mate = notation.include?('#')
+      capture_notation = notation.include?('x')
+      check_notation = notation.include?('+')
+      check_mate_notation = notation.include?('#')
       # Checks if the Piece is a pawn and the notation starts with a-h
       is_pawn = (move_piece.name == 'P' && ('a'..'h').include?(notation[0]))
 
@@ -68,9 +68,11 @@ class Chess
       if move_piece.color == @turn_player &&
          (move_piece.name == notation[0] || is_pawn) &&
          [start_r_i, start_f_i] != [dest_r_i, dest_f_i]
-        @valid_input = move_piece.can_move_to?(dest_r_i, dest_f_i, @board)
-        
-        if @valid_input == true
+        @valid_input = move_piece.can_move_to?(dest_r_i, dest_f_i, @board) &&
+                       (capture_notation == move_piece.does_capture?(dest_r_i, dest_f_i, @board)) &&
+                       (promotion.nil? || (is_pawn && [0, 7].include?(dest_r_i)))
+
+        if @valid_input
           move_piece.move(dest_r_i, dest_f_i, @board)
           move_piece.promote(promotion, dest_r_i, dest_f_i, @board) if !promotion.nil? && is_pawn
         end
@@ -82,7 +84,7 @@ class Chess
 
   # Giving the method a notation would return an array with indexes for the board
   def get_coordinates_from_notation(notation)
-    mov = notation.delete('RNBQKx+#')
+    mov = notation.start_with?('R', 'N', 'B', 'Q', 'K') ? notation[1..-1].delete('x+#') : notation.delete('x+#')
 
     start_file_i = mov[0].ord - 97
     start_rank_i = 8 - mov[1].to_i

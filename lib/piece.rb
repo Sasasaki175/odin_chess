@@ -9,6 +9,7 @@ class Piece
     @file = file
     @en_passant_eligible = false
     @perform_en_passant = false
+    @capture = false
   end
 
   def can_move_to?(dest_r_i, dest_f_i, board)
@@ -23,43 +24,27 @@ class Piece
   end
   
   def move(dest_r_i, dest_f_i, board)
-    if can_move_to?(dest_r_i, dest_f_i, board)
-      board.grid.flatten.compact.each do |piece|
-        piece.en_passant_eligible = false
-      end
-
-      if board.grid[@rank][@file].name == 'P' && @has_moved == false && (dest_r_i - @rank).abs == 2
-        @en_passant_eligible = true
-      end
-
-      if @perform_en_passant
-        if @color == 'white'
-          board.grid[dest_r_i + 1][dest_f_i] = nil
-        elsif @color == 'black'
-          board.grid[dest_r_i - 1][dest_f_i] = nil
-        end
-      end
-
-      board.grid[dest_r_i][dest_f_i] = board.grid[@rank][@file]
-      board.grid[@rank][@file] = nil
-      @rank = dest_r_i
-      @file = dest_f_i
-      @has_moved = true
-    else
-      puts "Can't move there."
+    board.grid.flatten.compact.each do |piece|
+      piece.en_passant_eligible = false
     end
-  end
 
-  def does_capture?(dest_r_i, dest_f_i, board)
-    destination = board.grid[dest_r_i][dest_f_i]
-
-    if destination.nil?
-      return false
-    elsif destination.color != @color
-      return true
-    else
-      return false
+    if board.grid[@rank][@file].name == 'P' && @has_moved == false && (dest_r_i - @rank).abs == 2
+      @en_passant_eligible = true
     end
+
+    if @perform_en_passant
+      if @color == 'white'
+        board.grid[dest_r_i + 1][dest_f_i] = nil
+      elsif @color == 'black'
+        board.grid[dest_r_i - 1][dest_f_i] = nil
+      end
+    end
+
+    board.grid[dest_r_i][dest_f_i] = board.grid[@rank][@file]
+    board.grid[@rank][@file] = nil
+    @rank = dest_r_i
+    @file = dest_f_i
+    @has_moved = true
   end
 
   def check?(dest_r_i, dest_f_i, board)
@@ -74,10 +59,16 @@ class Piece
 
   def check_mate?(dest_r_i, dest_f_i, board)
   end
+
+  def does_capture?(dest_r_i, dest_f_i, board)
+    can_move_to?(dest_r_i, dest_f_i, board)
+    return @capture
+  end
 end
 
 class Pawn < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
+    @capture = false
     result = false
     destination = board.grid[dest_r_i][dest_f_i]
     @perform_en_passant = false
@@ -92,11 +83,13 @@ class Pawn < Piece
       elsif moves_one_rank && (@file - dest_f_i).abs == 1 && adjacent_piece_en_passant_eligible
         @perform_en_passant = true
         result = true
+        @capture = true
       else
         result = false
       end
     elsif destination.color != @color && moves_one_rank && (@file - dest_f_i).abs == 1
       result = true
+      @capture = true
     else
       result = false
     end
@@ -122,13 +115,17 @@ class Rook < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
     result = false
     valid_input = true
+    @capture = false
 
     if @rank == dest_r_i
       up_down(@file, dest_f_i) do |i|
         if i == @file
         elsif i == dest_f_i && valid_input
-          if board.grid[@rank][i].nil? || board.grid[@rank][i].color != @color
+          if board.grid[@rank][i].nil?
             result = true
+          elsif board.grid[@rank][i].color != @color
+            result = true
+            @capture = true
           else
             valid_input = false
           end
@@ -140,8 +137,11 @@ class Rook < Piece
       up_down(@rank, dest_r_i) do |i|
         if i == @rank
         elsif i == dest_r_i && valid_input
-          if board.grid[i][@file].nil? || board.grid[i][@file].color != @color
+          if board.grid[i][@file].nil?
             result = true
+          elsif board.grid[i][@file].color != @color
+            result = true
+            @capture = true
           else
             valid_input = false
           end
