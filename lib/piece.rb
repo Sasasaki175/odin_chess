@@ -15,6 +15,82 @@ class Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
   end
 
+  def can_move_cardinal?(dest_r_i, dest_f_i, board)
+    result = false
+    valid_input = true
+    @capture = false
+
+    if @rank == dest_r_i
+      up_down(@file, dest_f_i) do |i|
+        if i == @file
+        elsif i == dest_f_i && valid_input
+          if board.grid[@rank][i].nil?
+            result = true
+          elsif board.grid[@rank][i].color != @color
+            result = true
+            @capture = true
+          else
+            valid_input = false
+          end
+        else
+          valid_input = false unless board.grid[@rank][i].nil?
+        end
+      end
+    elsif @file == dest_f_i
+      up_down(@rank, dest_r_i) do |i|
+        if i == @rank
+        elsif i == dest_r_i && valid_input
+          if board.grid[i][@file].nil?
+            result = true
+          elsif board.grid[i][@file].color != @color
+            result = true
+            @capture = true
+          else
+            valid_input = false
+          end
+        else
+          valid_input = false unless board.grid[i][@file].nil?
+        end
+      end
+    else
+      valid_input = false
+    end
+
+    return result
+  end
+
+  def can_move_intercardinal?(dest_r_i, dest_f_i, board)
+    result = false
+    valid_input = true
+    @capture = false
+
+    rank_dif = dest_r_i - @rank
+    file_dif = dest_f_i - @file
+
+    if rank_dif.abs == file_dif.abs
+      up_down(@rank, dest_r_i) do |i|
+        if i == @rank
+        elsif i == dest_r_i
+          if board.grid[i][dest_f_i].nil?
+            result = true
+          elsif board.grid[i][dest_f_i].color != @color
+            result = true
+            @capture = true
+          else
+            valid_input = false
+          end
+        else
+          cur_file = ((i - @rank) / (file_dif / rank_dif)) + @file
+          valid_input = false unless board.grid[i][cur_file].nil?
+        end
+      end
+    else
+      return false
+    end
+
+    return result
+  end
+
   def up_down(start_val, end_val)
     if start_val <= end_val
       start_val.upto(end_val) { |i| yield i }
@@ -113,47 +189,7 @@ end
 
 class Rook < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
-    result = false
-    valid_input = true
-    @capture = false
-
-    if @rank == dest_r_i
-      up_down(@file, dest_f_i) do |i|
-        if i == @file
-        elsif i == dest_f_i && valid_input
-          if board.grid[@rank][i].nil?
-            result = true
-          elsif board.grid[@rank][i].color != @color
-            result = true
-            @capture = true
-          else
-            valid_input = false
-          end
-        else
-          valid_input = false unless board.grid[@rank][i].nil?
-        end
-      end
-    elsif @file == dest_f_i
-      up_down(@rank, dest_r_i) do |i|
-        if i == @rank
-        elsif i == dest_r_i && valid_input
-          if board.grid[i][@file].nil?
-            result = true
-          elsif board.grid[i][@file].color != @color
-            result = true
-            @capture = true
-          else
-            valid_input = false
-          end
-        else
-          valid_input = false unless board.grid[i][@file].nil?
-        end
-      end
-    else
-      valid_input = false
-    end
-
-    return result
+    return can_move_cardinal?(dest_r_i, dest_f_i, board)
   end
 end
 
@@ -165,41 +201,13 @@ end
 
 class Bishop < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
-    result = false
-    valid_input = true
-    @capture = false
-
-    rank_dif = dest_r_i - @rank
-    file_dif = dest_f_i - @file
-
-    if rank_dif.abs == file_dif.abs
-      up_down(@rank, dest_r_i) do |i|
-        if i == @rank
-        elsif i == dest_r_i
-          if board.grid[i][dest_f_i].nil?
-            result = true
-          elsif board.grid[i][dest_f_i].color != @color
-            result = true
-            @capture = true
-          else
-            valid_input = false
-          end
-        else
-          cur_file = ((i - @rank) / (file_dif / rank_dif)) + @file
-          valid_input = false unless board.grid[i][cur_file].nil?
-        end
-      end
-    else
-      return false
-    end
-
-    return result
+    return can_move_intercardinal?(dest_r_i, dest_f_i, board)
   end
 end
 
 class Queen < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
-
+    return can_move_cardinal?(dest_r_i, dest_f_i, board) || can_move_intercardinal?(dest_r_i, dest_f_i, board)
   end
 end
 
