@@ -165,7 +165,35 @@ end
 
 class Bishop < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
+    result = false
+    valid_input = true
+    @capture = false
 
+    rank_dif = dest_r_i - @rank
+    file_dif = dest_f_i - @file
+
+    if rank_dif.abs == file_dif.abs
+      up_down(@rank, dest_r_i) do |i|
+        if i == @rank
+        elsif i == dest_r_i
+          if board.grid[i][dest_f_i].nil?
+            result = true
+          elsif board.grid[i][dest_f_i].color != @color
+            result = true
+            @capture = true
+          else
+            valid_input = false
+          end
+        else
+          cur_file = ((i - @rank) / (file_dif / rank_dif)) + @file
+          valid_input = false unless board.grid[i][cur_file].nil?
+        end
+      end
+    else
+      return false
+    end
+
+    return result
   end
 end
 
