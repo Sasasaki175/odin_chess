@@ -16,7 +16,6 @@ class Piece
   end
 
   def can_move_cardinal?(dest_r_i, dest_f_i, board)
-    result = false
     valid_input = true
     @capture = false
 
@@ -25,12 +24,12 @@ class Piece
         if i == @file
         elsif i == dest_f_i && valid_input
           if board.grid[@rank][i].nil?
-            result = true
+            return true
           elsif board.grid[@rank][i].color != @color
-            result = true
             @capture = true
+            return true
           else
-            valid_input = false
+            return false
           end
         else
           valid_input = false unless board.grid[@rank][i].nil?
@@ -41,12 +40,12 @@ class Piece
         if i == @rank
         elsif i == dest_r_i && valid_input
           if board.grid[i][@file].nil?
-            result = true
+            return true
           elsif board.grid[i][@file].color != @color
-            result = true
             @capture = true
+            return true
           else
-            valid_input = false
+            return false
           end
         else
           valid_input = false unless board.grid[i][@file].nil?
@@ -55,12 +54,9 @@ class Piece
     else
       valid_input = false
     end
-
-    return result
   end
 
   def can_move_intercardinal?(dest_r_i, dest_f_i, board)
-    result = false
     valid_input = true
     @capture = false
 
@@ -72,12 +68,12 @@ class Piece
         if i == @rank
         elsif i == dest_r_i && valid_input
           if board.grid[i][dest_f_i].nil?
-            result = true
+            return true
           elsif board.grid[i][dest_f_i].color != @color
-            result = true
             @capture = true
+            return true
           else
-            valid_input = false
+            return false
           end
         else
           cur_file = ((i - @rank) / (file_dif / rank_dif)) + @file
@@ -87,8 +83,6 @@ class Piece
     else
       return false
     end
-
-    return result
   end
 
   def up_down(start_val, end_val)
@@ -195,7 +189,25 @@ end
 
 class Knight < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
+    @capture = false
 
+    rank_dif = dest_r_i - @rank
+    file_dif = dest_f_i - @file
+
+    if (rank_dif.abs == 2 && file_dif.abs == 1) || (rank_dif.abs == 1 && file_dif.abs == 2)
+      if board.grid[dest_r_i][dest_f_i].nil?
+        return true
+      elsif board.grid[dest_r_i][dest_f_i].color != @color
+        @capture = true
+        return true
+      else
+        return false
+      end
+    else
+      return false
+    end
+
+    return result
   end
 end
 
