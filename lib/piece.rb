@@ -16,13 +16,12 @@ class Piece
   end
 
   def can_move_cardinal?(dest_r_i, dest_f_i, board)
-    valid_input = true
     @capture = false
 
     if @rank == dest_r_i
       up_down(@file, dest_f_i) do |i|
         if i == @file
-        elsif i == dest_f_i && valid_input
+        elsif i == dest_f_i
           if board.grid[@rank][i].nil?
             return true
           elsif board.grid[@rank][i].color != @color
@@ -32,7 +31,7 @@ class Piece
             return false
           end
         else
-          valid_input = false unless board.grid[@rank][i].nil?
+          return false unless board.grid[@rank][i].nil?
         end
       end
     elsif @file == dest_f_i
@@ -48,16 +47,15 @@ class Piece
             return false
           end
         else
-          valid_input = false unless board.grid[i][@file].nil?
+          return false unless board.grid[i][@file].nil?
         end
       end
     else
-      valid_input = false
+      return false
     end
   end
 
   def can_move_intercardinal?(dest_r_i, dest_f_i, board)
-    valid_input = true
     @capture = false
 
     rank_dif = dest_r_i - @rank
@@ -66,7 +64,7 @@ class Piece
     if rank_dif.abs == file_dif.abs
       up_down(@rank, dest_r_i) do |i|
         if i == @rank
-        elsif i == dest_r_i && valid_input
+        elsif i == dest_r_i
           if board.grid[i][dest_f_i].nil?
             return true
           elsif board.grid[i][dest_f_i].color != @color
@@ -77,7 +75,7 @@ class Piece
           end
         else
           cur_file = ((i - @rank) / (file_dif / rank_dif)) + @file
-          valid_input = false unless board.grid[i][cur_file].nil?
+          return false unless board.grid[i][cur_file].nil?
         end
       end
     else
@@ -225,5 +223,47 @@ end
 
 class King < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
+    @capture = false
+
+    rank_dif = dest_r_i - @rank
+    file_dif = dest_f_i - @file
+
+    if rank_dif.abs <= 1 && file_dif.abs <= 1
+      if board.grid[dest_r_i][dest_f_i].nil?
+        if !can_get_captured?(dest_r_i, dest_f_i, board)
+          return true
+        else
+          return false
+        end
+      elsif board.grid[dest_r_i][dest_f_i].color != @color
+        if !can_get_captured?(dest_r_i, dest_f_i, board)
+          @capture = true
+          return true
+        else
+          return false
+        end
+      else
+        return false
+      end
+    else
+      return false
+    end
+  end
+
+  def can_get_captured?(dest_r_i, dest_f_i, board)
+    result = false
+
+    destination = board.grid[dest_r_i][dest_f_i]
+    board.grid[dest_r_i][dest_f_i] = board.grid[@rank][@file]
+    board.grid[@rank][@file] = nil
+
+    result = board.grid.flatten.compact.any? do |piece|
+      piece.can_move_to?(dest_r_i, dest_f_i, board)
+    end
+
+    board.grid[@rank][@file] = board.grid[dest_r_i][dest_f_i]
+    board.grid[dest_r_i][dest_f_i] = destination
+    
+    return result
   end
 end
