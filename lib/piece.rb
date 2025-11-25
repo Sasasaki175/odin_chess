@@ -70,7 +70,7 @@ class Piece
     if rank_dif.abs == file_dif.abs
       up_down(@rank, dest_r_i) do |i|
         if i == @rank
-        elsif i == dest_r_i
+        elsif i == dest_r_i && valid_input
           if board.grid[i][dest_f_i].nil?
             result = true
           elsif board.grid[i][dest_f_i].color != @color
