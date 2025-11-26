@@ -116,16 +116,32 @@ class Piece
   end
 
   def check?(dest_r_i, dest_f_i, board)
+    # return false if checkmate
+    return false if checkmate?(dest_r_i, dest_f_i, board)
+
+    piece = board.grid[@rank][@file]
     destination = board.grid[dest_r_i][dest_f_i]
 
-    if destination.name == 'K' && destination.color != @color && !check_mate?(dest_r_i, dest_f_i, board)
-      return true
-    else
-      return false
-    end
+    board.grid[@rank][@file] = nil
+    board.grid[dest_r_i][dest_f_i] = piece
+
+    opponent_king = board.grid.flatten.compact.find { |piece| piece.color != @color && piece.name == 'K' }
+
+    result = 
+      if opponent_king
+        board.grid[dest_r_i][dest_f_i].can_move_to?(opponent_king.rank, opponent_king.file, board)
+      else
+        false
+      end
+
+    board.grid[@rank][@file] = piece
+    board.grid[dest_r_i][dest_f_i] = destination
+
+    return result
   end
 
-  def check_mate?(dest_r_i, dest_f_i, board)
+  def checkmate?(dest_r_i, dest_f_i, board)
+    return false
   end
 
   def does_capture?(dest_r_i, dest_f_i, board)
@@ -137,7 +153,6 @@ end
 class Pawn < Piece
   def can_move_to?(dest_r_i, dest_f_i, board)
     @capture = false
-    result = false
     destination = board.grid[dest_r_i][dest_f_i]
     @perform_en_passant = false
     adjacent_piece_en_passant_eligible = false
@@ -147,22 +162,20 @@ class Pawn < Piece
     
     if destination.nil?
       if (moves_one_rank || moves_two_ranks) && @file == dest_f_i
-        result = true
+        return true
       elsif moves_one_rank && (@file - dest_f_i).abs == 1 && adjacent_piece_en_passant_eligible
         @perform_en_passant = true
-        result = true
         @capture = true
+        return true
       else
-        result = false
+        return false
       end
     elsif destination.color != @color && moves_one_rank && (@file - dest_f_i).abs == 1
-      result = true
       @capture = true
+      return true
     else
-      result = false
+      return false
     end
-
-    return result
   end
 
   def promote(promotion, rank, file, board)
@@ -204,8 +217,6 @@ class Knight < Piece
     else
       return false
     end
-
-    return result
   end
 end
 
