@@ -22,7 +22,7 @@ class Chess
         @valid_input = true
         notation = gets.chomp
 
-        if notation.match(/\A(?:O-O(-O)?|(?:[KQRBN])?([a-h][1-8])([-x])?([a-h][1-8])(?:=([QRBN]))?)\z/)
+        if notation.match(/\A(?:O-O-O|O-O|[KQRBN]?[a-h][1-8]x?[a-h][1-8](?:=[QRBN])?)(?:\+|#)?\z/)
           move_piece(notation)
         else
           @valid_input = false
@@ -70,7 +70,8 @@ class Chess
          [start_r_i, start_f_i] != [dest_r_i, dest_f_i]
         @valid_input = move_piece.can_move_to?(dest_r_i, dest_f_i, @board) &&
                        (capture_notation == move_piece.does_capture?(dest_r_i, dest_f_i, @board)) &&
-                       (promotion.nil? || (is_pawn && [0, 7].include?(dest_r_i)))
+                       (promotion.nil? || (is_pawn && [0, 7].include?(dest_r_i))) && 
+                       (check_notation == move_piece.check?(dest_r_i, dest_f_i, @board))
 
         if @valid_input
           move_piece.move(dest_r_i, dest_f_i, @board)
