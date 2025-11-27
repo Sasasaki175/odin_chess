@@ -5,6 +5,7 @@ class Chess
     @check = false
     @winner = nil
     @valid_input = true
+    @move_log = []
   end
 
   def play_game
@@ -13,7 +14,7 @@ class Chess
     
     loop do
       @check = false
-      
+
       case @turn_player
       when 'white'
         puts "#{@turn_player}♙ players turn."
@@ -39,6 +40,9 @@ class Chess
 
       @board.show
       puts 'Check' if @check
+      
+      @move_log << notation
+
       break unless @winner.nil?
 
       @turn_player = @turn_player == 'white' ? 'black' : 'white'
