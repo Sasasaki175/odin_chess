@@ -33,15 +33,16 @@ class Chess
           @valid_input = false
         end
 
-        break if @valid_input
+        if @valid_input
+          @move_log << notation
+          break
+        end
 
         puts 'Invalid input'
       end
 
       @board.show
       puts 'Check' if @check
-      
-      @move_log << notation
 
       break unless @winner.nil?
 
