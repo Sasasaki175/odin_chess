@@ -53,6 +53,8 @@ class Piece
     else
       return false
     end
+
+    return false
   end
 
   def can_move_intercardinal?(dest_r_i, dest_f_i, board)
@@ -81,6 +83,8 @@ class Piece
     else
       return false
     end
+
+    return false
   end
 
   def up_down(start_val, end_val)
@@ -96,7 +100,7 @@ class Piece
       piece.en_passant_eligible = false
     end
 
-    if board.grid[@rank][@file].name == 'P' && @has_moved == false && (dest_r_i - @rank).abs == 2
+    if board.grid[@rank][@file].name == '' && @has_moved == false && (dest_r_i - @rank).abs == 2
       @en_passant_eligible = true
     end
 
@@ -116,26 +120,28 @@ class Piece
   end
 
   def check?(dest_r_i, dest_f_i, board)
-    # return false if checkmate
-    return false if checkmate?(dest_r_i, dest_f_i, board)
-
-    piece = board.grid[@rank][@file]
-    destination = board.grid[dest_r_i][dest_f_i]
-
-    board.grid[@rank][@file] = nil
-    board.grid[dest_r_i][dest_f_i] = piece
+    destination_temp = board.grid[dest_r_i][dest_f_i]
+    has_moved_temp = @has_moved
+    en_passant_eligible_piece = board.grid.flatten.compact.find { |p| p.en_passant_eligible }
+    rank_temp = @rank
+    file_temp = @file
+    move(dest_r_i, dest_f_i, board)
 
     opponent_king = board.grid.flatten.compact.find { |piece| piece.color != @color && piece.name == 'K' }
 
     result = 
       if opponent_king
-        board.grid[dest_r_i][dest_f_i].can_move_to?(opponent_king.rank, opponent_king.file, board)
+        can_move_to?(opponent_king.rank, opponent_king.file, board)
       else
         false
       end
 
-    board.grid[@rank][@file] = piece
-    board.grid[dest_r_i][dest_f_i] = destination
+    @rank = rank_temp
+    @file = file_temp
+    board.grid[@rank][@file] = board.grid[dest_r_i][dest_f_i]
+    board.grid[dest_r_i][dest_f_i] = destination_temp
+    @has_moved = has_moved_temp
+    en_passant_eligible_piece.en_passant_eligible = true if en_passant_eligible_piece
 
     return result
   end
@@ -176,6 +182,8 @@ class Pawn < Piece
     else
       return false
     end
+
+    return false
   end
 
   def promote(promotion, rank, file, board)
@@ -217,6 +225,8 @@ class Knight < Piece
     else
       return false
     end
+
+    return false
   end
 end
 
@@ -259,6 +269,8 @@ class King < Piece
     else
       return false
     end
+
+    return false
   end
 
   def can_get_captured?(dest_r_i, dest_f_i, board)
