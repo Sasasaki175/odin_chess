@@ -2,6 +2,7 @@ class Chess
   def initialize
     @board = Board.new
     @turn_player = 'white'
+    @check = false
     @winner = nil
     @valid_input = true
   end
@@ -11,6 +12,8 @@ class Chess
     puts 'Use chess notaitons e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O'
     
     loop do
+      @check = false
+      
       case @turn_player
       when 'white'
         puts "#{@turn_player}♙ players turn."
@@ -35,13 +38,10 @@ class Chess
       end
 
       @board.show
+      puts 'Check' if @check
       break unless @winner.nil?
 
-      if @turn_player == 'white'
-        @turn_player = 'black'
-      else
-        @turn_player = 'white'
-      end
+      @turn_player = @turn_player == 'white' ? 'black' : 'white'
     end
   end
 
@@ -77,8 +77,6 @@ class Chess
   end
 
   def move_piece(move)
-    result = false
-
     if move[:castling]
       return false
     end
@@ -107,6 +105,7 @@ class Chess
       case move[:suffix]
       when '+'
         return false if !does_check || does_checkmate
+        @check = true
       when '#'
         return false unless does_checkmate
       else
