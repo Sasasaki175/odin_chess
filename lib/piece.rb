@@ -1,6 +1,17 @@
 class Piece
   attr_accessor :color, :name, :has_moved, :rank, :file, :en_passant_eligible, :perform_en_passant
 
+  KING_MOVE_SET = [
+                    { rank: 1, file: 1 },
+                    { rank: 1, file: 0 },
+                    { rank: 1, file: -1 },
+                    { rank: 0, file: 1 },
+                    { rank: 0, file: -1 },
+                    { rank: -1, file: 1 },
+                    { rank: -1, file: 0 },
+                    { rank: -1, file: -1 }
+                  ]
+
   def initialize(color, rank, file, name, has_moved = false)
     @color = color
     @name = name
@@ -37,7 +48,7 @@ class Piece
     elsif @file == dest_f_i
       up_down(@rank, dest_r_i) do |i|
         if i == @rank
-        elsif i == dest_r_i && valid_input
+        elsif i == dest_r_i
           if board.grid[i][@file].nil?
             return true
           elsif board.grid[i][@file].color != @color
@@ -147,7 +158,51 @@ class Piece
   end
 
   def checkmate?(dest_r_i, dest_f_i, board)
-    return false
+    destination_temp = board.grid[dest_r_i][dest_f_i]
+    has_moved_temp = @has_moved
+    en_passant_eligible_piece = board.grid.flatten.compact.find { |p| p.en_passant_eligible }
+    rank_temp = @rank
+    file_temp = @file
+    result = false
+    move(dest_r_i, dest_f_i, board)
+
+    opponent_king = board.grid.flatten.compact.find { |piece| piece.color != @color && piece.name == 'K' }
+
+    if opponent_king && can_move_to?(opponent_king.rank, opponent_king.file, board)
+      king_rank_temp = opponent_king.rank
+      king_file_temp = opponent_king.file
+      king_has_moved_temp = opponent_king.has_moved
+
+      KING_MOVE_SET.each do |k_move|
+        new_k_r = king_rank_temp + k_move.rank
+        new_k_f = king_file_temp + k_move.file
+        k_on_board = new_k_r.between?(0, 7) && new_k_f.between?(0, 7)
+
+        k_dest_r_temp = board.grid[new_k_r][new_k_f]
+
+        if k_on_board && opponent_king.can_move_to?(new_k_r, new_k_f, board)
+          opponent_king.move(new_k_r, new_k_f, board)
+          
+          result = board.grid.flatten.compact.any? do |p|
+            p.check?(p.rank, p.file, board)          
+          end
+        end
+
+        board.grid[new_k_r][new_k_f] = k_dest_r_temp
+        opponent_king.rank = king_rank_temp
+        opponent_king.file = king_file_temp
+        opponent_king.has_moved = king_has_moved_temp
+      end
+    end
+
+    @rank = rank_temp
+    @file = file_temp
+    board.grid[@rank][@file] = board.grid[dest_r_i][dest_f_i]
+    board.grid[dest_r_i][dest_f_i] = destination_temp
+    @has_moved = has_moved_temp
+    en_passant_eligible_piece.en_passant_eligible = true if en_passant_eligible_piece
+
+    return result
   end
 
   def does_capture?(dest_r_i, dest_f_i, board)

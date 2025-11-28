@@ -10,7 +10,7 @@ class Chess
 
   def play_game
     @board.show
-    puts 'Use chess notaitons e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O'
+    puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O'
     
     loop do
       @check = false
@@ -25,13 +25,18 @@ class Chess
       loop do
         @valid_input = true
         notation = gets.chomp
-        move = parse_move(notation)
 
-        if move
-          @valid_input = move_piece(move)
+        case notation
+        when 'test'
+          test
+          @board.show
+          puts 'Test mode'
+          next
         else
-          @valid_input = false
+          move = parse_move(notation)
         end
+
+        @valid_input = move ? move_piece(move) : false
 
         if @valid_input
           @move_log << notation
@@ -50,6 +55,7 @@ class Chess
           puts "#{@turn_player}♙ win's!"
         when 'black'
           puts "#{@turn_player}♟ win's!"
+        end
 
         break
       end
@@ -151,7 +157,7 @@ class Chess
     when 1
       return movement_i[:source_r_i] || movement_i[:source_f_i] ? nil : candidates[0]
     when 2
-      if movement_i[:source_r_i] ^ movement_i[:source_f_i]
+      if movement_i[:source_r_i].nil? != movement_i[:source_f_i].nil?
         rank_matched_pieces = candidates.select { |p| p.rank == movement_i[:source_r_i] }
         return rank_matched_pieces[0] if rank_matched_pieces.length == 1
 
@@ -161,7 +167,7 @@ class Chess
 
       return
     when 3
-      if movement[:source_r_i] && movement[:source_f_i]
+      if movement_i[:source_r_i] && movement_i[:source_f_i]
         matched_piece = candidates.find { |p| p.rank == movement_i[:source_r_i] && p.file == movement_i[:source_f_i] }
         return matched_piece
       end
@@ -187,5 +193,21 @@ class Chess
       source_r_i: source_rank_index,
       source_f_i: source_file_index
     }
+  end
+
+  def test
+    @board.grid.map! do |rank|
+      rank.map! do |square|
+        if square.nil? || square.name == 'K' || square.name == 'R'
+          square
+        else
+          nil
+        end
+      end
+    end
+
+    @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
+    @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
+    @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
   end
 end
