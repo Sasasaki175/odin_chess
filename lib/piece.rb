@@ -130,7 +130,7 @@ class Piece
     @has_moved = true
   end
 
-  def check?(dest_r_i, dest_f_i, board)
+  def check?(dest_r_i, dest_f_i, board, promotion = nil)
     destination_temp = board.grid[dest_r_i][dest_f_i]
     has_moved_temp = @has_moved
     en_passant_eligible_piece = board.grid.flatten.compact.find { |p| p.en_passant_eligible }
@@ -138,13 +138,18 @@ class Piece
     file_temp = @file
     move(dest_r_i, dest_f_i, board)
 
+    if promotion
+      promote(promotion, dest_r_i, dest_f_i, board)
+      promoted_pawn = board.grid[dest_r_i][dest_f_i]
+    end
+
     opponent_king = board.grid.flatten.compact.find { |piece| piece.color != @color && piece.name == 'K' }
 
     result = 
-      if opponent_king
-        can_move_to?(opponent_king.rank, opponent_king.file, board)
+      if promotion
+        promoted_pawn.check?(dest_r_i, dest_f_i, board)
       else
-        false
+        can_move_to?(opponent_king.rank, opponent_king.file, board)
       end
 
     @rank = rank_temp
@@ -157,7 +162,7 @@ class Piece
     return result
   end
 
-  def checkmate?(dest_r_i, dest_f_i, board)
+  def checkmate?(dest_r_i, dest_f_i, board, promotion = nil)
     destination_temp = board.grid[dest_r_i][dest_f_i]
     has_moved_temp = @has_moved
     en_passant_eligible_piece = board.grid.flatten.compact.find { |p| p.en_passant_eligible }
@@ -165,33 +170,42 @@ class Piece
     file_temp = @file
     result = false
     move(dest_r_i, dest_f_i, board)
+    promote(promotion, dest_r_i, dest_f_i, board) if promotion
 
     opponent_king = board.grid.flatten.compact.find { |piece| piece.color != @color && piece.name == 'K' }
 
     if opponent_king && can_move_to?(opponent_king.rank, opponent_king.file, board)
-      king_rank_temp = opponent_king.rank
-      king_file_temp = opponent_king.file
-      king_has_moved_temp = opponent_king.has_moved
+      opponent_pieces = board.grid.flatten.compact.select { |p| p.color != @color }
 
-      KING_MOVE_SET.each do |k_move|
-        new_k_r = king_rank_temp + k_move.rank
-        new_k_f = king_file_temp + k_move.file
-        k_on_board = new_k_r.between?(0, 7) && new_k_f.between?(0, 7)
+      result = true
 
-        k_dest_r_temp = board.grid[new_k_r][new_k_f]
+      # Checks every opponent move possible
+      board.grid.each_with_index do |r, r_i|
+        r.each_with_index do |s, f_i|
+          opponent_pieces.each do |p|
+            if p.can_move_to?(r_i, f_i, board)
+              op_p_r_temp = p.rank
+              op_p_f_temp = p.file
+              op_dest_temp = s
 
-        if k_on_board && opponent_king.can_move_to?(new_k_r, new_k_f, board)
-          opponent_king.move(new_k_r, new_k_f, board)
-          
-          result = board.grid.flatten.compact.any? do |p|
-            p.check?(p.rank, p.file, board)          
+              p.move(r_i, f_i, board)
+
+              player_pieces = board.grid.flatten.compact.select { |p| p.color == @color }
+
+              # Checks if the opponent move prevents checkmate
+              capture_king = player_pieces.any? do |p_p|
+                p_p.can_move_to?(opponent_king.rank, opponent_king.file, board)
+              end
+
+              result = false unless capture_king
+
+              p.rank = op_p_r_temp
+              p.file = op_p_f_temp
+              board.grid[r_i][f_i] = op_dest_temp
+              board.grid[op_p_r_temp][op_p_f_temp] = p
+            end
           end
         end
-
-        board.grid[new_k_r][new_k_f] = k_dest_r_temp
-        opponent_king.rank = king_rank_temp
-        opponent_king.file = king_file_temp
-        opponent_king.has_moved = king_has_moved_temp
       end
     end
 

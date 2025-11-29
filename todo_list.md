@@ -1,1 +1,1 @@
-Add function to the methods "move", "en_passant", "does_capture?" to consider en_passant
+fix bug can't move after getting checked even if the King could escape

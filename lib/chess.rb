@@ -13,8 +13,6 @@ class Chess
     puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O'
     
     loop do
-      @check = false
-
       case @turn_player
       when 'white'
         puts "#{@turn_player}♙ players turn."
@@ -97,7 +95,7 @@ class Chess
 
   def move_piece(move)
     if move[:castling]
-      return false
+      return castling(move)
     end
 
     movement_i = get_square_indexes(move)
@@ -118,8 +116,33 @@ class Chess
         can_promote = true
       end
 
-      does_check = moving_piece.check?(dest_r_i, dest_f_i, @board)
-      does_checkmate = moving_piece.checkmate?(dest_r_i, dest_f_i, @board)
+      does_check = can_promote ? moving_piece.check?(dest_r_i, dest_f_i, @board, promotion[1].upcase) : moving_piece.check?(dest_r_i, dest_f_i, @board)
+      does_checkmate = can_promote ? moving_piece.checkmate?(dest_r_i, dest_f_i, @board, promotion[1].upcase) : moving_piece.checkmate?(dest_r_i, dest_f_i, @board)
+
+      if @check
+        check_temp_rank = moving_piece.rank
+        check_temp_file = moving_piece.file
+        check_temp_dest = @board.grid[dest_r_i][dest_f_i]
+        check_temp_moved = moving_piece.has_moved
+        en_passant_eligible_piece = @board.grid.flatten.compact.find { |p| p.en_passant_eligible }
+        
+        moving_piece.move(dest_r_i, dest_f_i, @board)
+        king = @board.grid.flatten.compact.find { |piece| piece.color == @turn_player && piece.name == 'K' }
+        result = @board.grid.flatten.compact.any? do |p|
+          p.color != @turn_player && p.can_move_to?(king.rank, king.file, @board)
+        end
+
+        moving_piece.rank = check_temp_rank
+        moving_piece.file = check_temp_file
+        moving_piece.has_moved = check_temp_moved
+        @board.grid[check_temp_rank][check_temp_file] = moving_piece
+        @board.grid[dest_r_i][dest_f_i] = check_temp_dest
+        en_passant_eligible_piece.en_passant_eligible = true if en_passant_eligible_piece
+
+        return false if result
+      end
+
+      @check = false
 
       case move[:suffix]
       when '+'
@@ -135,7 +158,7 @@ class Chess
       moving_piece.move(dest_r_i, dest_f_i, @board)
 
       if can_promote
-        moving_piece.promote(promotion[1], dest_r_i, dest_f_i, @board)
+        moving_piece.promote(promotion[1].upcase, dest_r_i, dest_f_i, @board)
       end
 
       return true
@@ -155,8 +178,8 @@ class Chess
     when 0
       return
     when 1
-      return movement_i[:source_r_i] || movement_i[:source_f_i] ? nil : candidates[0]
-    when 2
+      return (movement_i[:source_r_i] || movement_i[:source_f_i]) ? nil : candidates[0]
+    when 2..
       if movement_i[:source_r_i].nil? != movement_i[:source_f_i].nil?
         rank_matched_pieces = candidates.select { |p| p.rank == movement_i[:source_r_i] }
         return rank_matched_pieces[0] if rank_matched_pieces.length == 1
@@ -165,8 +188,6 @@ class Chess
         return file_matched_pieces[0] if file_matched_pieces.length == 1
       end
 
-      return
-    when 3
       if movement_i[:source_r_i] && movement_i[:source_f_i]
         matched_piece = candidates.find { |p| p.rank == movement_i[:source_r_i] && p.file == movement_i[:source_f_i] }
         return matched_piece
@@ -209,5 +230,49 @@ class Chess
     @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
     @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
     @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
+  end
+
+  def castling(move)
+    return false if @check
+
+    case @turn_player
+    when 'white'
+      rank = 7
+    when 'black'
+      rank = 0
+    end
+
+    if move[:king_side]
+      rook_f = 7
+      king_dest_f = 6
+      rook_dest_f = 5
+    else
+      rook_f = 0
+      king_dest_f = 2
+      rook_dest_f = 3
+    end
+
+    king = @board.grid[rank][4]
+    rook = @board.grid[rank][rook_f]
+
+    files = move[:king_side] ? [5, 6] : [1, 2, 3]
+    has_pieces_between = files.any? { |f| !@board.grid[rank][f].nil? }
+
+    if king.has_moved || rook.has_moved || has_pieces_between
+      return false
+    end
+
+    @board.grid[rank][king_dest_f] = king
+    @board.grid[rank][rook_dest_f] = rook
+    
+    king.rank, king.file = [rank, king_dest_f]
+    rook.rank, rook.file = [rank, rook_dest_f]
+    king.has_moved = true
+    rook.has_moved = true
+
+    @board.grid[rank][4] = nil
+    @board.grid[rank][rook_f] = nil
+
+    return true
   end
 end
