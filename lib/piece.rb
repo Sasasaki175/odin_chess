@@ -131,11 +131,8 @@ class Piece
   end
 
   def check?(dest_r_i, dest_f_i, board, promotion = nil)
-    destination_temp = board.grid[dest_r_i][dest_f_i]
-    has_moved_temp = @has_moved
-    en_passant_eligible_piece = board.grid.flatten.compact.find { |p| p.en_passant_eligible }
-    rank_temp = @rank
-    file_temp = @file
+    save_before_check = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
+
     move(dest_r_i, dest_f_i, board)
 
     if promotion
@@ -152,22 +149,14 @@ class Piece
         can_move_to?(opponent_king.rank, opponent_king.file, board)
       end
 
-    @rank = rank_temp
-    @file = file_temp
-    board.grid[@rank][@file] = board.grid[dest_r_i][dest_f_i]
-    board.grid[dest_r_i][dest_f_i] = destination_temp
-    @has_moved = has_moved_temp
-    en_passant_eligible_piece.en_passant_eligible = true if en_passant_eligible_piece
+    reverse_temp_move(dest_r_i, dest_f_i, board, save_before_check)
 
     return result
   end
 
   def checkmate?(dest_r_i, dest_f_i, board, promotion = nil)
-    destination_temp = board.grid[dest_r_i][dest_f_i]
-    has_moved_temp = @has_moved
-    en_passant_eligible_piece = board.grid.flatten.compact.find { |p| p.en_passant_eligible }
-    rank_temp = @rank
-    file_temp = @file
+    save_before_checkmate = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
+
     result = false
     move(dest_r_i, dest_f_i, board)
     promote(promotion, dest_r_i, dest_f_i, board) if promotion
@@ -184,9 +173,7 @@ class Piece
         r.each_with_index do |s, f_i|
           opponent_pieces.each do |p|
             if p.can_move_to?(r_i, f_i, board)
-              op_p_r_temp = p.rank
-              op_p_f_temp = p.file
-              op_dest_temp = s
+              save_checkmated_op_state = save_before_temp_move(r_i, f_i, board, p)
 
               p.move(r_i, f_i, board)
 
@@ -199,22 +186,14 @@ class Piece
 
               result = false unless capture_king
 
-              p.rank = op_p_r_temp
-              p.file = op_p_f_temp
-              board.grid[r_i][f_i] = op_dest_temp
-              board.grid[op_p_r_temp][op_p_f_temp] = p
+              reverse_temp_move(r_i, f_i, board, save_checkmated_op_state)
             end
           end
         end
       end
     end
 
-    @rank = rank_temp
-    @file = file_temp
-    board.grid[@rank][@file] = board.grid[dest_r_i][dest_f_i]
-    board.grid[dest_r_i][dest_f_i] = destination_temp
-    @has_moved = has_moved_temp
-    en_passant_eligible_piece.en_passant_eligible = true if en_passant_eligible_piece
+    reverse_temp_move(dest_r_i, dest_f_i, board, save_before_checkmate)
 
     return result
   end
@@ -222,6 +201,29 @@ class Piece
   def does_capture?(dest_r_i, dest_f_i, board)
     can_move_to?(dest_r_i, dest_f_i, board)
     return @capture
+  end
+
+  def save_before_temp_move(dest_r_i, dest_f_i, board, move_piece)
+    en_passant_eligible_piece = board.grid.flatten.compact.find { |p| p.en_passant_eligible }
+
+    {
+      destination: board.grid[dest_r_i][dest_f_i],
+      move_piece_rank: move_piece.rank,
+      move_piece_file: move_piece.file,
+      first_move: move_piece.has_moved,
+      em_passant_save: en_passant_eligible_piece
+    }
+  end
+
+  def reverse_temp_move(dest_r_i, dest_f_i, board, save)
+    save[:em_passant_save].em_passant_eligible = true if save[:em_passant_save]
+
+    moved_piece = board.grid[dest_r_i][dest_f_i]
+    moved_piece.rank = save[:move_piece_rank]
+    moved_piece.file = save[:move_piece_file]
+    moved_piece.has_moved = save[:first_move]
+    board.grid[moved_piece.rank][moved_piece.file] = moved_piece
+    board.grid[dest_r_i][dest_f_i] = save[:destination]
   end
 end
 
