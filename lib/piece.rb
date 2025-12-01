@@ -131,7 +131,7 @@ class Piece
   end
 
   def check?(dest_r_i, dest_f_i, board, promotion = nil)
-    save_before_check = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
+    state_before_check_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
 
     move(dest_r_i, dest_f_i, board)
 
@@ -149,13 +149,13 @@ class Piece
         can_move_to?(opponent_king.rank, opponent_king.file, board)
       end
 
-    reverse_temp_move(dest_r_i, dest_f_i, board, save_before_check)
+    reverse_temp_move(dest_r_i, dest_f_i, board, state_before_check_temp_move)
 
     return result
   end
 
   def checkmate?(dest_r_i, dest_f_i, board, promotion = nil)
-    save_before_checkmate = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
+    state_before_checkmate_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
 
     result = false
     move(dest_r_i, dest_f_i, board)
@@ -173,7 +173,7 @@ class Piece
         r.each_with_index do |s, f_i|
           opponent_pieces.each do |p|
             if p.can_move_to?(r_i, f_i, board)
-              save_checkmated_op_state = save_before_temp_move(r_i, f_i, board, p)
+              checkmated_op_state_before_temp_move = save_before_temp_move(r_i, f_i, board, p)
 
               p.move(r_i, f_i, board)
 
@@ -186,14 +186,14 @@ class Piece
 
               result = false unless capture_king
 
-              reverse_temp_move(r_i, f_i, board, save_checkmated_op_state)
+              reverse_temp_move(r_i, f_i, board, checkmated_op_state_before_temp_move)
             end
           end
         end
       end
     end
 
-    reverse_temp_move(dest_r_i, dest_f_i, board, save_before_checkmate)
+    reverse_temp_move(dest_r_i, dest_f_i, board, state_before_checkmate_temp_move)
 
     return result
   end
