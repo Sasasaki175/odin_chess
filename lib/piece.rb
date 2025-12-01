@@ -131,7 +131,7 @@ class Piece
   end
 
   def check?(dest_r_i, dest_f_i, board, promotion = nil)
-    state_before_check_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
+    check_pre_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
 
     move(dest_r_i, dest_f_i, board)
 
@@ -149,13 +149,13 @@ class Piece
         can_move_to?(opponent_king.rank, opponent_king.file, board)
       end
 
-    reverse_temp_move(dest_r_i, dest_f_i, board, state_before_check_temp_move)
+    reverse_temp_move(dest_r_i, dest_f_i, board, check_pre_temp_move)
 
     return result
   end
 
   def checkmate?(dest_r_i, dest_f_i, board, promotion = nil)
-    state_before_checkmate_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
+    mate_pre_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
 
     result = false
     move(dest_r_i, dest_f_i, board)
@@ -173,7 +173,7 @@ class Piece
         r.each_with_index do |s, f_i|
           opponent_pieces.each do |p|
             if p.can_move_to?(r_i, f_i, board)
-              checkmated_op_state_before_temp_move = save_before_temp_move(r_i, f_i, board, p)
+              opp_pre_temp_move = save_before_temp_move(r_i, f_i, board, p)
 
               p.move(r_i, f_i, board)
 
@@ -186,14 +186,14 @@ class Piece
 
               result = false unless capture_king
 
-              reverse_temp_move(r_i, f_i, board, checkmated_op_state_before_temp_move)
+              reverse_temp_move(r_i, f_i, board, opp_pre_temp_move)
             end
           end
         end
       end
     end
 
-    reverse_temp_move(dest_r_i, dest_f_i, board, state_before_checkmate_temp_move)
+    reverse_temp_move(dest_r_i, dest_f_i, board, mate_pre_temp_move)
 
     return result
   end
@@ -211,12 +211,12 @@ class Piece
       move_piece_rank: move_piece.rank,
       move_piece_file: move_piece.file,
       first_move: move_piece.has_moved,
-      em_passant_save: en_passant_eligible_piece
+      en_passant_save: en_passant_eligible_piece
     }
   end
 
   def reverse_temp_move(dest_r_i, dest_f_i, board, save)
-    save[:em_passant_save].em_passant_eligible = true if save[:em_passant_save]
+    save[:en_passant_save].en_passant_eligible = true if save[:en_passant_save]
 
     moved_piece = board.grid[dest_r_i][dest_f_i]
     moved_piece.rank = save[:move_piece_rank]

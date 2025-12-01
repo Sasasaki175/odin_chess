@@ -120,11 +120,7 @@ class Chess
       does_checkmate = can_promote ? moving_piece.checkmate?(dest_r_i, dest_f_i, @board, promotion[1].upcase) : moving_piece.checkmate?(dest_r_i, dest_f_i, @board)
 
       if @check
-        check_temp_rank = moving_piece.rank
-        check_temp_file = moving_piece.file
-        check_temp_dest = @board.grid[dest_r_i][dest_f_i]
-        check_temp_moved = moving_piece.has_moved
-        en_passant_eligible_piece = @board.grid.flatten.compact.find { |p| p.en_passant_eligible }
+        check_pre_temp_move = moving_piece.save_before_temp_move(dest_r_i, dest_f_i, @board, moving_piece)
         
         moving_piece.move(dest_r_i, dest_f_i, @board)
         king = @board.grid.flatten.compact.find { |piece| piece.color == @turn_player && piece.name == 'K' }
@@ -132,12 +128,7 @@ class Chess
           p.color != @turn_player && p.can_move_to?(king.rank, king.file, @board)
         end
 
-        moving_piece.rank = check_temp_rank
-        moving_piece.file = check_temp_file
-        moving_piece.has_moved = check_temp_moved
-        @board.grid[check_temp_rank][check_temp_file] = moving_piece
-        @board.grid[dest_r_i][dest_f_i] = check_temp_dest
-        en_passant_eligible_piece.en_passant_eligible = true if en_passant_eligible_piece
+        moving_piece.reverse_temp_move(dest_r_i, dest_f_i, @board, check_pre_temp_move)
 
         return false if result
       end
