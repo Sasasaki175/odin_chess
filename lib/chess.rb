@@ -31,7 +31,13 @@ class Chess
 
       loop do
         @valid_input = true
-        notation = gets.chomp
+        
+        if @turn_player.cpu
+          notation = cpu_create_random_move
+          puts "CPU notation: #{notation}"
+        else
+          notation = gets.chomp
+        end
 
         case notation
         when 'test'
@@ -122,9 +128,9 @@ class Chess
     end
   end
 
-  def move_piece(move)
+  def move_piece(move, cpu_move_test = false)
     if move[:castling]
-      return castling(move)
+      return castling(move, cpu_move_test)
     end
 
     movement_i = get_square_indexes(move)
@@ -178,9 +184,9 @@ class Chess
         return false if does_check || does_checkmate
       end
 
-      moving_piece.move(dest_r_i, dest_f_i, @board)
+      moving_piece.move(dest_r_i, dest_f_i, @board) unless cpu_move_test
 
-      if can_promote
+      if can_promote && !cpu_move_test
         moving_piece.promote(promotion[1].upcase, dest_r_i, dest_f_i, @board)
       end
 
@@ -239,7 +245,7 @@ class Chess
     }
   end
 
-  def castling(move)
+  def castling(move, cpu_move_test = false)
     return false if @check
 
     case @turn_player.color
@@ -283,17 +289,19 @@ class Chess
       return false
     end
 
-    @board.grid[rank][king_dest_f] = king
-    @board.grid[rank][rook_dest_f] = rook
+    unless cpu_move_test
+      @board.grid[rank][king_dest_f] = king
+      @board.grid[rank][rook_dest_f] = rook
+      
+      king.rank, king.file = [rank, king_dest_f]
+      rook.rank, rook.file = [rank, rook_dest_f]
+      king.has_moved = true
+      rook.has_moved = true
+
+      @board.grid[rank][4] = nil
+      @board.grid[rank][rook_f] = nil
+    end
     
-    king.rank, king.file = [rank, king_dest_f]
-    rook.rank, rook.file = [rank, rook_dest_f]
-    king.has_moved = true
-    rook.has_moved = true
-
-    @board.grid[rank][4] = nil
-    @board.grid[rank][rook_f] = nil
-
     return true
   end
 
@@ -313,6 +321,29 @@ class Chess
     return true
   end
 
+  def cpu_create_random_move
+    possible_moves = []
+
+    piece_symbol = ['', 'K', 'Q', 'R', 'B', 'N']
+    source_file = ['', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    source_rank = ['', '1', '2', '3', '4', '5', '6', '7', '8']
+    capture = ['', 'x']
+    destination_file = %w(a b c d e f g h)
+    destination_rank = %w(1 2 3 4 5 6 7 8)
+    promotion = ['', '=Q', '=R', '=B', '=N']
+    suffix = ['', '+', '#']
+
+    combinations = piece_symbol.product(source_file, source_rank, capture, destination_file, destination_rank, promotion, suffix)
+
+    combinations.each do |notation_arr|
+      notation = notation_arr.join('')
+      move = parse_move(notation)
+      possible_moves << notation if move_piece(move, true)
+    end
+
+    return possible_moves.sample
+  end
+
   def test
     @board.grid.map! do |rank|
       rank.map! do |square|
@@ -324,8 +355,8 @@ class Chess
       end
     end
 
-    # @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
-    # @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
-    # @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
+    @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
+    @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
+    @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
   end
 end

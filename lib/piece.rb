@@ -136,7 +136,9 @@ class Piece
     if promotion
       promote(promotion, @rank, @file, board)
       promoted_pawn = board.grid[@rank][@file]
-      return promoted_pawn.check?(dest_r_i, dest_f_i, board)
+      promoted_result = promoted_pawn.check?(dest_r_i, dest_f_i, board)
+      board.grid[@rank][@file] = check_pre_temp_move[:piece]
+      return promoted_result
     end
 
     move(dest_r_i, dest_f_i, board)
@@ -156,7 +158,9 @@ class Piece
     if promotion
       promote(promotion, @rank, @file, board)
       promoted_pawn = board.grid[@rank][@file]
-      return promoted_pawn.checkmate?(dest_r_i, dest_f_i, board)
+      promoted_result = promoted_pawn.checkmate?(dest_r_i, dest_f_i, board)
+      board.grid[@rank][@file] = mate_pre_temp_move[:piece]
+      return promoted_result
     end
 
     result = false
@@ -237,7 +241,7 @@ class Pawn < Piece
     adjacent_piece_en_passant_eligible = false
     moves_one_rank = (@rank - dest_r_i == 1 && @color == 'white') || (dest_r_i - @rank == 1 && @color == 'black')
     moves_two_ranks = ((@rank - dest_r_i == 2 && @color == 'white' && board.grid[dest_r_i + 1][dest_f_i].nil?) || (dest_r_i - @rank == 2 && @color == 'black' && board.grid[dest_r_i - 1][dest_f_i].nil?)) && !@has_moved
-    adjacent_piece_en_passant_eligible = (@color == 'white' && !board.grid[dest_r_i + 1][dest_f_i].nil? && board.grid[dest_r_i + 1][dest_f_i].en_passant_eligible) || (@color == 'black' && !board.grid[dest_r_i - 1][dest_f_i].nil? && board.grid[dest_r_i - 1][dest_f_i].en_passant_eligible)
+    adjacent_piece_en_passant_eligible = (@color == 'white' && dest_r_i == 6 && !board.grid[dest_r_i + 1][dest_f_i].nil? && board.grid[dest_r_i + 1][dest_f_i].en_passant_eligible) || (@color == 'black' && dest_r_i == 3 && !board.grid[dest_r_i - 1][dest_f_i].nil? && board.grid[dest_r_i - 1][dest_f_i].en_passant_eligible)
     
     if destination.nil?
       if (moves_one_rank || moves_two_ranks) && @file == dest_f_i

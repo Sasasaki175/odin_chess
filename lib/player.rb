@@ -5,8 +5,4 @@ class Player
     @cpu = cpu
     @color = color
   end
-
-  def choose_move
-
-  end
 end
