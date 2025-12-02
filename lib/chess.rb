@@ -1,7 +1,6 @@
 class Chess
   def initialize
     @board = Board.new
-    @turn_player = 'white'
     @check = false
     @winner = nil
     @valid_input = true
@@ -9,6 +8,10 @@ class Chess
   end
 
   def play_game
+    white_player = create_player('white')
+    black_player = create_player('black')
+    @turn_player = white_player
+
     @board.show
     puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O.'
     
@@ -19,11 +22,11 @@ class Chess
         break
       end
 
-      case @turn_player
+      case @turn_player.color
       when 'white'
-        puts "#{@turn_player}♙ players turn."
+        puts "#{@turn_player.color}♙ players turn."
       when 'black'
-        puts "#{@turn_player}♟ players turn."
+        puts "#{@turn_player.color}♟ players turn."
       end
 
       loop do
@@ -54,17 +57,37 @@ class Chess
       puts 'Check.' if @check
 
       unless @winner.nil?
-        case @turn_player
+        case @turn_player.color
         when 'white'
-          puts "#{@turn_player}♙ win's!"
+          puts "#{@turn_player.color}♙ win's!"
         when 'black'
-          puts "#{@turn_player}♟ win's!"
+          puts "#{@turn_player.color}♟ win's!"
         end
 
         break
       end
 
-      @turn_player = @turn_player == 'white' ? 'black' : 'white'
+      @turn_player = @turn_player.color == 'white' ? black_player : white_player
+    end
+  end
+
+  def create_player(color)
+      puts "Choose #{color} player"
+      puts '1:HUMAN 2:CPU'
+
+    loop do
+      player = gets.chomp
+
+      case player
+      when '1'
+        return Player.new(false, color)
+        break
+      when '2'
+        return Player.new(true, color)
+        break
+      else
+        puts "Invalid input"
+      end
     end
   end
 
@@ -131,10 +154,10 @@ class Chess
         
         moving_piece.move(dest_r_i, dest_f_i, @board)
 
-        king = @board.grid.flatten.compact.find { |piece| piece.color == @turn_player && piece.name == 'K' }
+        king = @board.grid.flatten.compact.find { |piece| piece.color == @turn_player.color && piece.name == 'K' }
 
         result = @board.grid.flatten.compact.any? do |p|
-          p.color != @turn_player && p.can_move_to?(king.rank, king.file, @board)
+          p.color != @turn_player.color && p.can_move_to?(king.rank, king.file, @board)
         end
 
         moving_piece.reverse_temp_move(dest_r_i, dest_f_i, @board, check_pre_temp_move)
@@ -150,7 +173,7 @@ class Chess
         @check = true
       when '#'
         return false unless does_checkmate
-        @winner = @turn_player
+        @winner = @turn_player.color
       else
         return false if does_check || does_checkmate
       end
@@ -169,7 +192,7 @@ class Chess
 
   def find_piece(move, movement_i)
     candidates = @board.grid.flatten.compact.select do |p|
-      p.color == @turn_player && 
+      p.color == @turn_player.color && 
       p.can_move_to?(movement_i[:dest_r_i], movement_i[:dest_f_i], @board) && 
       p.name == move[:piece].upcase
     end
@@ -219,7 +242,7 @@ class Chess
   def castling(move)
     return false if @check
 
-    case @turn_player
+    case @turn_player.color
     when 'white'
       rank = 7
     when 'black'
@@ -242,11 +265,11 @@ class Chess
     files = move[:king_side] ? [5, 6] : [1, 2, 3]
     has_pieces_between = files.any? { |f| !@board.grid[rank][f].nil? }
 
-    opponent_pieces = @board.grid.flatten.compact.select { |p| p.color != @turn_player }
+    opponent_pieces = @board.grid.flatten.compact.select { |p| p.color != @turn_player.color }
 
     king_castling_squares_attacked = opponent_pieces.any? do |p|
       files.any? do |f|
-        @board.grid[rank][f] = Pawn.new(@turn_player, rank, f, '') if @board.grid[rank][f].nil?
+        @board.grid[rank][f] = Pawn.new(@turn_player.color, rank, f, '') if @board.grid[rank][f].nil?
 
         result = p.can_move_to?(rank, f, @board)
 
@@ -277,7 +300,7 @@ class Chess
   def stalemate?
     return false if @check
 
-    player_pieces = @board.grid.flatten.compact.select { |p| p.color == @turn_player }
+    player_pieces = @board.grid.flatten.compact.select { |p| p.color == @turn_player.color }
 
     @board.grid.each_with_index do |rank, r_i|
       rank.each_with_index do |square, f_i|
