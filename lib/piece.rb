@@ -14,13 +14,13 @@ class Piece
 
   def initialize(color, rank, file, name, has_moved = false)
     @color = color
-    @name = name
-    @has_moved = has_moved
     @rank = rank
     @file = file
+    @name = name
+    @has_moved = has_moved
+    @capture = false
     @en_passant_eligible = false
     @perform_en_passant = false
-    @capture = false
   end
 
   def can_move_to?(dest_r_i, dest_f_i, board)
@@ -133,21 +133,17 @@ class Piece
   def check?(dest_r_i, dest_f_i, board, promotion = nil)
     check_pre_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
 
-    move(dest_r_i, dest_f_i, board)
-
     if promotion
-      promote(promotion, dest_r_i, dest_f_i, board)
-      promoted_pawn = board.grid[dest_r_i][dest_f_i]
+      promote(promotion, @rank, @file, board)
+      promoted_pawn = board.grid[@rank][@file]
+      return promoted_pawn.check?(dest_r_i, dest_f_i, board)
     end
+
+    move(dest_r_i, dest_f_i, board)
 
     opponent_king = board.grid.flatten.compact.find { |piece| piece.color != @color && piece.name == 'K' }
 
-    result = 
-      if promotion
-        promoted_pawn.check?(dest_r_i, dest_f_i, board)
-      else
-        can_move_to?(opponent_king.rank, opponent_king.file, board)
-      end
+    result = can_move_to?(opponent_king.rank, opponent_king.file, board)
 
     reverse_temp_move(dest_r_i, dest_f_i, board, check_pre_temp_move)
 
@@ -157,9 +153,14 @@ class Piece
   def checkmate?(dest_r_i, dest_f_i, board, promotion = nil)
     mate_pre_temp_move = save_before_temp_move(dest_r_i, dest_f_i, board, board.grid[@rank][@file])
 
+    if promotion
+      promote(promotion, @rank, @file, board)
+      promoted_pawn = board.grid[@rank][@file]
+      return promoted_pawn.checkmate?(dest_r_i, dest_f_i, board)
+    end
+
     result = false
     move(dest_r_i, dest_f_i, board)
-    promote(promotion, dest_r_i, dest_f_i, board) if promotion
 
     opponent_king = board.grid.flatten.compact.find { |piece| piece.color != @color && piece.name == 'K' }
 
@@ -208,6 +209,7 @@ class Piece
 
     {
       destination: board.grid[dest_r_i][dest_f_i],
+      piece: move_piece,
       move_piece_rank: move_piece.rank,
       move_piece_file: move_piece.file,
       first_move: move_piece.has_moved,
@@ -218,7 +220,7 @@ class Piece
   def reverse_temp_move(dest_r_i, dest_f_i, board, save)
     save[:en_passant_save].en_passant_eligible = true if save[:en_passant_save]
 
-    moved_piece = board.grid[dest_r_i][dest_f_i]
+    moved_piece = save[:piece]
     moved_piece.rank = save[:move_piece_rank]
     moved_piece.file = save[:move_piece_file]
     moved_piece.has_moved = save[:first_move]

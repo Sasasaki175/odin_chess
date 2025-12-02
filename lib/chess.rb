@@ -10,9 +10,15 @@ class Chess
 
   def play_game
     @board.show
-    puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O'
+    puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O.'
     
     loop do
+      if stalemate?
+        puts "Stalemate."
+        puts "It's a draw."
+        break
+      end
+
       case @turn_player
       when 'white'
         puts "#{@turn_player}♙ players turn."
@@ -28,7 +34,7 @@ class Chess
         when 'test'
           test
           @board.show
-          puts 'Test mode'
+          puts 'Test mode.'
           next
         else
           move = parse_move(notation)
@@ -41,11 +47,11 @@ class Chess
           break
         end
 
-        puts 'Invalid input'
+        puts 'Invalid input.'
       end
 
       @board.show
-      puts 'Check' if @check
+      puts 'Check.' if @check
 
       unless @winner.nil?
         case @turn_player
@@ -119,11 +125,14 @@ class Chess
       does_check = can_promote ? moving_piece.check?(dest_r_i, dest_f_i, @board, promotion[1].upcase) : moving_piece.check?(dest_r_i, dest_f_i, @board)
       does_checkmate = can_promote ? moving_piece.checkmate?(dest_r_i, dest_f_i, @board, promotion[1].upcase) : moving_piece.checkmate?(dest_r_i, dest_f_i, @board)
 
+      # Makes moves not escaping check invalid during check
       if @check
         check_pre_temp_move = moving_piece.save_before_temp_move(dest_r_i, dest_f_i, @board, moving_piece)
         
         moving_piece.move(dest_r_i, dest_f_i, @board)
+
         king = @board.grid.flatten.compact.find { |piece| piece.color == @turn_player && piece.name == 'K' }
+
         result = @board.grid.flatten.compact.any? do |p|
           p.color != @turn_player && p.can_move_to?(king.rank, king.file, @board)
         end
@@ -207,22 +216,6 @@ class Chess
     }
   end
 
-  def test
-    @board.grid.map! do |rank|
-      rank.map! do |square|
-        if square.nil? || square.name == 'K' || square.name == 'R'
-          square
-        else
-          nil
-        end
-      end
-    end
-
-    @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
-    @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
-    @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
-  end
-
   def castling(move)
     return false if @check
 
@@ -249,7 +242,21 @@ class Chess
     files = move[:king_side] ? [5, 6] : [1, 2, 3]
     has_pieces_between = files.any? { |f| !@board.grid[rank][f].nil? }
 
-    if king.has_moved || rook.has_moved || has_pieces_between
+    opponent_pieces = @board.grid.flatten.compact.select { |p| p.color != @turn_player }
+
+    king_castling_squares_attacked = opponent_pieces.any? do |p|
+      files.any? do |f|
+        @board.grid[rank][f] = Pawn.new(@turn_player, rank, f, '') if @board.grid[rank][f].nil?
+
+        result = p.can_move_to?(rank, f, @board)
+
+        @board.grid[rank][f] = nil
+
+        result
+      end
+    end
+
+    if king.has_moved || rook.has_moved || has_pieces_between || king_castling_squares_attacked
       return false
     end
 
@@ -265,5 +272,37 @@ class Chess
     @board.grid[rank][rook_f] = nil
 
     return true
+  end
+
+  def stalemate?
+    return false if @check
+
+    player_pieces = @board.grid.flatten.compact.select { |p| p.color == @turn_player }
+
+    @board.grid.each_with_index do |rank, r_i|
+      rank.each_with_index do |square, f_i|
+        player_pieces.each do |p|
+          return false if p.can_move_to?(r_i, f_i, @board)
+        end
+      end
+    end
+
+    return true
+  end
+
+  def test
+    @board.grid.map! do |rank|
+      rank.map! do |square|
+        if square.nil? || square.name == 'K' || square.name == 'R'
+          square
+        else
+          nil
+        end
+      end
+    end
+
+    # @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
+    # @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
+    # @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
   end
 end

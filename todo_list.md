@@ -1,1 +1,1 @@
-fix bug can't move after getting checked even if the King could escape
+Make save function and cpu
