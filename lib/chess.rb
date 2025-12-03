@@ -171,12 +171,12 @@ class Chess
         return false if result
       end
 
-      @check = false
+      @check = false unless cpu_move_test
 
       case move[:suffix]
       when '+'
         return false if !does_check || does_checkmate
-        @check = true
+        @check = true unless cpu_move_test
       when '#'
         return false unless does_checkmate
         @winner = @turn_player.color
@@ -211,15 +211,17 @@ class Chess
     when 2..
       if movement_i[:source_r_i].nil? != movement_i[:source_f_i].nil?
         rank_matched_pieces = candidates.select { |p| p.rank == movement_i[:source_r_i] }
-        return rank_matched_pieces[0] if rank_matched_pieces.length == 1
-
         file_matched_pieces = candidates.select { |p| p.file == movement_i[:source_f_i] }
+
+        return rank_matched_pieces[0] if rank_matched_pieces.length == 1
         return file_matched_pieces[0] if file_matched_pieces.length == 1
       end
 
       if movement_i[:source_r_i] && movement_i[:source_f_i]
         matched_piece = candidates.find { |p| p.rank == movement_i[:source_r_i] && p.file == movement_i[:source_f_i] }
-        return matched_piece
+        rank_matched_pieces = candidates.select { |p| p.rank == movement_i[:source_r_i] }
+        file_matched_pieces = candidates.select { |p| p.file == movement_i[:source_f_i] }
+        return matched_piece if rank_matched_pieces.length >= 2 && file_matched_pieces.length >= 2
       end
 
       return
@@ -334,12 +336,17 @@ class Chess
     suffix = ['', '+', '#']
 
     combinations = piece_symbol.product(source_file, source_rank, capture, destination_file, destination_rank, promotion, suffix)
+    combinations += [['O-O'], ['O-O-O']]
+
+    puts "CPU making move..."
 
     combinations.each do |notation_arr|
       notation = notation_arr.join('')
       move = parse_move(notation)
       possible_moves << notation if move_piece(move, true)
     end
+
+    p possible_moves
 
     return possible_moves.sample
   end
