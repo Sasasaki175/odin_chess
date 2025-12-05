@@ -104,6 +104,7 @@ class Chess
 
     @board.show
     puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O.'
+    puts "You can save board state by typing 'save'."
   end
 
   def create_player(color)
