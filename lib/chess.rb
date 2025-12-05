@@ -395,19 +395,19 @@ class Chess
     return possible_moves.sample
   end
 
-  def test
-    @board.grid.map! do |rank|
-      rank.map! do |square|
-        if square.nil? || square.name == 'K' || square.name == 'R'
-          square
-        else
-          nil
-        end
-      end
-    end
+  # def test
+  #   @board.grid.map! do |rank|
+  #     rank.map! do |square|
+  #       if square.nil? || square.name == 'K' || square.name == 'R'
+  #         square
+  #       else
+  #         nil
+  #       end
+  #     end
+  #   end
 
-    @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
-    @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
-    @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
-  end
+  #   @board.grid[3][0] = Queen.new('white', 3, 0, 'Q')
+  #   @board.grid[5][0] = Queen.new('white', 5, 0, 'Q')
+  #   @board.grid[5][2] = Queen.new('white', 5, 2, 'Q')
+  # end
 end
