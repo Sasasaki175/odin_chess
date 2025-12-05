@@ -40,17 +40,17 @@ class Chess
           notation = @loaded_moves.shift
         elsif @turn_player.cpu
           notation = cpu_create_random_move
-          puts "CPU notation: #{notation}"
+          puts "CPU move: #{notation}"
         else
           notation = gets.chomp
         end
 
         case notation
-        when 'test'
-          test
-          @board.show
-          puts 'Test mode.'
-          next
+        # when 'test'
+        #   test
+        #   @board.show
+        #   puts 'Test mode.'
+        #   next
         when 'save'
           save_game
           next
@@ -104,7 +104,7 @@ class Chess
 
     @board.show
     puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O.'
-    puts "You can save board state by typing 'save'."
+    puts "You can save the board state by typing 'save'."
   end
 
   def create_player(color)
@@ -313,6 +313,10 @@ class Chess
     king = @board.grid[rank][4]
     rook = @board.grid[rank][rook_f]
 
+    if king.nil? || king.name != 'K' || king.has_moved || rook.nil? || rook.name != 'R' || rook.has_moved
+      return false
+    end
+
     files = move[:king_side] ? [5, 6] : [1, 2, 3]
     has_pieces_between = files.any? { |f| !@board.grid[rank][f].nil? }
 
@@ -329,7 +333,7 @@ class Chess
       end
     end
 
-    if king.has_moved || rook.has_moved || has_pieces_between || king_castling_squares_attacked
+    if has_pieces_between || king_castling_squares_attacked
       return false
     end
 
@@ -387,8 +391,6 @@ class Chess
       move = parse_move(notation)
       possible_moves << notation if move_piece(move, true)
     end
-
-    p possible_moves
 
     return possible_moves.sample
   end
