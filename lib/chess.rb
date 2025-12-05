@@ -1,3 +1,5 @@
+require 'yaml'
+
 class Chess
   def initialize
     @board = Board.new
@@ -5,6 +7,7 @@ class Chess
     @winner = nil
     @valid_input = true
     @move_log = []
+    @loaded_moves = []
   end
 
   def play_game
@@ -12,8 +15,7 @@ class Chess
     black_player = create_player('black')
     @turn_player = white_player
 
-    @board.show
-    puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O.'
+    start_game
     
     loop do
       if stalemate?
@@ -22,17 +24,21 @@ class Chess
         break
       end
 
-      case @turn_player.color
-      when 'white'
-        puts "#{@turn_player.color}♙ players turn."
-      when 'black'
-        puts "#{@turn_player.color}♟ players turn."
+      if @loaded_moves == []
+        case @turn_player.color
+        when 'white'
+          puts "#{@turn_player.color}♙ players turn."
+        when 'black'
+          puts "#{@turn_player.color}♟ players turn."
+        end
       end
 
       loop do
         @valid_input = true
         
-        if @turn_player.cpu
+        if @loaded_moves != []
+          notation = @loaded_moves.shift
+        elsif @turn_player.cpu
           notation = cpu_create_random_move
           puts "CPU notation: #{notation}"
         else
@@ -44,6 +50,9 @@ class Chess
           test
           @board.show
           puts 'Test mode.'
+          next
+        when 'save'
+          save_game
           next
         else
           move = parse_move(notation)
@@ -59,8 +68,10 @@ class Chess
         puts 'Invalid input.'
       end
 
-      @board.show
-      puts 'Check.' if @check
+      if @loaded_moves == []
+        @board.show
+        puts 'Check.' if @check
+      end
 
       unless @winner.nil?
         case @turn_player.color
@@ -75,6 +86,24 @@ class Chess
 
       @turn_player = @turn_player.color == 'white' ? black_player : white_player
     end
+  end
+
+  def start_game
+    loop do
+      puts "New game:'N' Load game:'L'"
+      game_mode = gets.chomp
+
+      case game_mode.downcase
+      when 'n'
+        break
+      when 'l'
+        load_game
+        return
+      end
+    end
+
+    @board.show
+    puts 'Use chess notations e.g. e4, Nf3, Bb5xc6, Bb4+, O-O-O.'
   end
 
   def create_player(color)
@@ -95,6 +124,19 @@ class Chess
         puts "Invalid input"
       end
     end
+  end
+
+  def save_game
+    save_data = { moves: @move_log }
+    
+    File.open("save.yml", "w") { |f| YAML.dump(save_data, f) }
+    puts "Saved game."
+  end
+
+  def load_game
+    loaded_data = YAML.load_file("save.yml")
+
+    @loaded_moves = loaded_data[:moves]
   end
 
   def parse_move(notation)
@@ -277,11 +319,10 @@ class Chess
 
     king_castling_squares_attacked = opponent_pieces.any? do |p|
       files.any? do |f|
+        square_between = @board.grid[rank][f]
         @board.grid[rank][f] = Pawn.new(@turn_player.color, rank, f, '') if @board.grid[rank][f].nil?
-
         result = p.can_move_to?(rank, f, @board)
-
-        @board.grid[rank][f] = nil
+        @board.grid[rank][f] = square_between
 
         result
       end
